@@ -1,7 +1,13 @@
 import axios from "axios";
 
+const rawApiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const normalizedBaseUrl = String(rawApiBaseUrl).replace(/\/+$/, "");
+const resolvedApiBaseUrl = /\/api$/i.test(normalizedBaseUrl)
+  ? normalizedBaseUrl
+  : `${normalizedBaseUrl}/api`;
+
 const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: resolvedApiBaseUrl,
 });
 
 export const getWords = async (params = {}) => {
