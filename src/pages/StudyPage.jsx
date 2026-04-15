@@ -18,6 +18,7 @@ function StudyPage() {
   const [memoryNotes, setMemoryNotes] = useState({});
   const [topic, setTopic] = useState("all");
   const [topics, setTopics] = useState([]);
+  const difficultKey = useMemo(() => difficultIds.join("|"), [difficultIds]);
 
   const current = studyWords[index];
 
@@ -80,10 +81,13 @@ function StudyPage() {
     const byMode = studyMode === "difficult" ? words.filter((item) => difficultIds.includes(item._id)) : words;
     const filtered = topic === "all" ? byMode : byMode.filter((item) => item.topic === topic);
     setStudyWords(filtered);
-    setIndex(0);
+    setIndex((prev) => {
+      if (filtered.length === 0) return 0;
+      return Math.min(prev, filtered.length - 1);
+    });
     setAnswer("");
     setFeedback("");
-  }, [studyMode, words, difficultIds, topic]);
+  }, [studyMode, words, topic, difficultKey]);
 
   const persistDifficult = (nextIds) => {
     setDifficultIds(nextIds);
