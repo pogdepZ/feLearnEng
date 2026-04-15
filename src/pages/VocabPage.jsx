@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import WordCard from "../components/WordCard";
 import WordForm from "../components/WordForm";
-import { createWord, deleteWord, getWords, importWordsFromJson, updateWord } from "../api";
+import { createWord, deleteWord, getWordTopics, getWords, importWordsFromJson, updateWord } from "../api";
 
 function VocabPage() {
   const navigate = useNavigate();
@@ -13,6 +13,7 @@ function VocabPage() {
   const [importing, setImporting] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingWord, setEditingWord] = useState(null);
+  const [topics, setTopics] = useState([]);
 
   const [partOfSpeech, setPartOfSpeech] = useState("");
   const [difficulty, setDifficulty] = useState("");
@@ -40,9 +41,22 @@ function VocabPage() {
     }
   };
 
+  const fetchTopics = async () => {
+    try {
+      const data = await getWordTopics();
+      setTopics(Array.isArray(data) ? data : []);
+    } catch (_err) {
+      setTopics([]);
+    }
+  };
+
   useEffect(() => {
     fetchWords();
   }, [partOfSpeech, difficulty, topic]);
+
+  useEffect(() => {
+    fetchTopics();
+  }, []);
 
   const handleSaveWord = async (payload) => {
     try {
@@ -53,7 +67,7 @@ function VocabPage() {
       }
       setShowForm(false);
       setEditingWord(null);
-      fetchWords();
+      await Promise.all([fetchWords(), fetchTopics()]);
     } catch (err) {
       alert(err.response?.data?.message || "Lưu từ thất bại");
     }
@@ -70,7 +84,7 @@ function VocabPage() {
 
     try {
       await deleteWord(id);
-      fetchWords();
+      await Promise.all([fetchWords(), fetchTopics()]);
     } catch (err) {
       alert(err.response?.data?.message || "Xóa từ thất bại");
     }
@@ -93,7 +107,7 @@ function VocabPage() {
       }
 
       const result = await importWordsFromJson(words);
-      await fetchWords();
+      await Promise.all([fetchWords(), fetchTopics()]);
       alert(`Import thành công: ${result.insertedCount} từ`);
     } catch (err) {
       setError(err.response?.data?.message || err.message || "Import JSON thất bại");
@@ -158,12 +172,18 @@ function VocabPage() {
             <option value="3">3</option>
           </select>
 
-          <input
+          <select
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="Lọc theo chủ đề, ví dụ: finance"
             className="rounded-xl border border-slate-200 px-3 py-2"
-          />
+          >
+            <option value="">Tất cả chủ đề</option>
+            {topics.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
 
           <button
             onClick={() => navigate("/quiz")}

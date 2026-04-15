@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getWords } from "../api";
+import { getWordTopics, getWords } from "../api";
 
 function normalizeText(text) {
   return String(text || "").trim().toLowerCase();
@@ -16,6 +16,8 @@ function StudyPage() {
   const [loading, setLoading] = useState(false);
   const [difficultIds, setDifficultIds] = useState([]);
   const [memoryNotes, setMemoryNotes] = useState({});
+  const [topic, setTopic] = useState("all");
+  const [topics, setTopics] = useState([]);
 
   const current = studyWords[index];
 
@@ -41,6 +43,15 @@ function StudyPage() {
     }
   };
 
+  const fetchTopics = async () => {
+    try {
+      const data = await getWordTopics();
+      setTopics(Array.isArray(data) ? data : []);
+    } catch (_err) {
+      setTopics([]);
+    }
+  };
+
   useEffect(() => {
     const storedDifficult = localStorage.getItem("toeic_difficult_words");
     const storedNotes = localStorage.getItem("toeic_memory_notes");
@@ -61,17 +72,18 @@ function StudyPage() {
       }
     }
 
+    fetchTopics();
     fetchWords();
   }, []);
 
   useEffect(() => {
-    const filtered =
-      studyMode === "difficult" ? words.filter((item) => difficultIds.includes(item._id)) : words;
+    const byMode = studyMode === "difficult" ? words.filter((item) => difficultIds.includes(item._id)) : words;
+    const filtered = topic === "all" ? byMode : byMode.filter((item) => item.topic === topic);
     setStudyWords(filtered);
     setIndex(0);
     setAnswer("");
     setFeedback("");
-  }, [studyMode, words, difficultIds]);
+  }, [studyMode, words, difficultIds, topic]);
 
   const persistDifficult = (nextIds) => {
     setDifficultIds(nextIds);
@@ -150,6 +162,19 @@ function StudyPage() {
               <option value="all">Học toàn bộ từ</option>
               <option value="difficult">Ôn lại từ khó</option>
             </select>
+
+            <select
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2"
+            >
+              <option value="all">Tất cả chủ đề</option>
+              {topics.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
@@ -158,7 +183,9 @@ function StudyPage() {
         <div className="rounded-2xl bg-white p-8 text-center text-slate-500 shadow-card">Đang tải từ vựng...</div>
       ) : !current ? (
         <div className="rounded-2xl bg-white p-8 text-center text-slate-500 shadow-card">
-          {studyMode === "difficult" ? "Chưa có từ khó để ôn lại." : "Chưa có từ vựng."}
+          {studyMode === "difficult"
+            ? "Chưa có từ khó phù hợp với bộ lọc hiện tại."
+            : "Chưa có từ vựng phù hợp với bộ lọc hiện tại."}
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-card">
